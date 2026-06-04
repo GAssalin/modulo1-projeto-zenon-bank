@@ -1,9 +1,14 @@
 package br.com.zenon.fraud;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public class MainClass {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
+        executarExercicio3();
+    }
+
+    private static void executarExercicio2() {
         Transaction t1 = new Transaction(
                 1L,
                 TransactionType.PAYMENT,
@@ -33,5 +38,11 @@ public class MainClass {
         );
 
         System.out.println(t1 + "\n" + t2);
+    }
+
+    private static void executarExercicio3() throws Exception {
+        TransactionIngestor ingestor = new TransactionIngestor();
+        List<Transaction> lista = ingestor.getFirst1000LinesFromCSVFile("D:\\modulo1-projeto-zenon-bank\\data\\PS_20174392719_1491204439457_log.csv");
+        lista.forEach(System.out::println);
     }
 }

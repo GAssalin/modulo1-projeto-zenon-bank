@@ -5,7 +5,7 @@ import java.util.List;
 
 public class MainClass {
     public static void main(String[] args) throws Exception {
-        executarExercicio3();
+        executarExercicio4();
     }
 
     private static void executarExercicio2() {
@@ -43,6 +43,12 @@ public class MainClass {
     private static void executarExercicio3() throws Exception {
         TransactionIngestor ingestor = new TransactionIngestor();
         List<Transaction> lista = ingestor.getFirst1000LinesFromCSVFile("D:\\modulo1-projeto-zenon-bank\\data\\PS_20174392719_1491204439457_log.csv");
+        lista.forEach(System.out::println);
+    }
+
+    private static void executarExercicio4() throws Exception {
+        TransactionIngestor ingestor = new TransactionIngestor();
+        List<Transaction> lista = ingestor.converteCSVFileToList("D:\\modulo1-projeto-zenon-bank\\data\\paysim_with_bad_data.csv");
         lista.forEach(System.out::println);
     }
 }

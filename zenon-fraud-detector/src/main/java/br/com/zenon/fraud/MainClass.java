@@ -1,14 +1,22 @@
 package br.com.zenon.fraud;
 
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class MainClass {
+    private static final String DEFAULT_PAYSIM_FILE = "D:\\modulo1-projeto-zenon-bank\\data\\PS_20174392719_1491204439457_log.csv";
+    private static final String EXISTING_ORIGIN_CLIENT = "C1231006815";
+    private static final String NON_EXISTING_ORIGIN_CLIENT = "C12345";
+    private static final String WORST_CASE_ORIGIN_CLIENT = "C1868032458";
+
     public static void main(String[] args) throws Exception {
-        executarExercicio5();
+        executarExercicio6(args);
     }
 
     private static void executarExercicio2() {
@@ -45,7 +53,7 @@ public class MainClass {
 
     private static void executarExercicio3() throws Exception {
         TransactionIngestor ingestor = new TransactionIngestor();
-        List<Transaction> lista = ingestor.getFirst1000LinesFromCSVFile("D:\\modulo1-projeto-zenon-bank\\data\\PS_20174392719_1491204439457_log.csv");
+        List<Transaction> lista = ingestor.getFirst1000LinesFromCSVFile(DEFAULT_PAYSIM_FILE);
         lista.forEach(System.out::println);
     }
 
@@ -57,7 +65,7 @@ public class MainClass {
 
     private static void executarExercicio5() throws Exception {
         TransactionIngestor ingestor = new TransactionIngestor();
-        FraudAnalyzer analyzer = ingestor.findAmountByFraudTrue("D:\\modulo1-projeto-zenon-bank\\data\\PS_20174392719_1491204439457_log.csv");
+        FraudAnalyzer analyzer = ingestor.findAmountByFraudTrue(DEFAULT_PAYSIM_FILE);
 
         System.out.println("1. Total de Fraudes: " + analyzer.getTransacoesValidas().size());
 
@@ -90,5 +98,58 @@ public class MainClass {
         fraudesPorTipo.forEach((tipo, quantidade) ->
                 System.out.println("- " + tipo + ": " + quantidade)
         );
+    }
+
+    private static void executarExercicio6(String[] args) throws Exception {
+        String paysimFile = resolvePaySimFile(args);
+
+        TransactionIngestor ingestor = new TransactionIngestor();
+        List<Transaction> transactions = ingestor.getFirst100000LinesFromCSVFile(paysimFile);
+
+        System.out.println("Total de transações carregadas: " + transactions.size());
+
+        TransactionRepository listRepository = new TransactionListRepository(transactions);
+        printSearchResult(listRepository, NON_EXISTING_ORIGIN_CLIENT);
+        printSearchResult(listRepository, EXISTING_ORIGIN_CLIENT);
+
+        long listStart = System.nanoTime();
+        Optional<Transaction> transactionFromList = listRepository.findByNameOrig(WORST_CASE_ORIGIN_CLIENT);
+        long listEnd = System.nanoTime();
+        printBenchmarkResult("List", WORST_CASE_ORIGIN_CLIENT, transactionFromList, listEnd - listStart);
+
+        TransactionRepository mapRepository = new TransactionMapRepository(transactions);
+        long mapStart = System.nanoTime();
+        Optional<Transaction> transactionFromMap = mapRepository.findByNameOrig(WORST_CASE_ORIGIN_CLIENT);
+        long mapEnd = System.nanoTime();
+        printBenchmarkResult("Map", WORST_CASE_ORIGIN_CLIENT, transactionFromMap, mapEnd - mapStart);
+    }
+
+    private static String resolvePaySimFile(String[] args) {
+        if (args.length > 0 && Files.exists(Path.of(args[0]))) {
+            return args[0];
+        }
+
+        if (Files.exists(Path.of(DEFAULT_PAYSIM_FILE))) {
+            return DEFAULT_PAYSIM_FILE;
+        }
+
+        throw new IllegalArgumentException("Informe o caminho do arquivo PaySim completo como primeiro argumento da aplicação.");
+    }
+
+    private static void printSearchResult(TransactionRepository repository, String nameOrig) {
+        Optional<Transaction> transaction = repository.findByNameOrig(nameOrig);
+        transaction.ifPresentOrElse(
+                System.out::println,
+                () -> System.out.println("Transação não encontrada para o cliente " + nameOrig)
+        );
+    }
+
+    private static void printBenchmarkResult(String repositoryType, String nameOrig, Optional<Transaction> transaction, long elapsedNanos) {
+        System.out.println("Busca usando " + repositoryType + " pelo cliente " + nameOrig + ":");
+        transaction.ifPresentOrElse(
+                System.out::println,
+                () -> System.out.println("Transação não encontrada para o cliente " + nameOrig)
+        );
+        System.out.println("Tempo de busca usando " + repositoryType + ": " + elapsedNanos + " ns");
     }
 }

@@ -34,4 +34,20 @@ public record Transaction(
             throw new IllegalArgumentException("Valores monetários não podem ser negativos");
         }
     }
+
+    @Override
+    public String toString() {
+        return "Transaction[step=" + step +
+                ", type=" + type +
+                ", amount=" + amount +
+                ", origin=TransactionCustomer[name=" + nomeOrig +
+                ", oldBalance=" + oldBalanceOrig +
+                ", newBalance=" + newbalanceOrig +
+                "], recipient=TransactionCustomer[name=" + nameDest +
+                ", oldBalance=" + oldBalanceDest +
+                ", newBalance=" + newBalanceDest +
+                "], isFraud=" + (isFraud == 1) +
+                ", isFlaggedFraud=" + (isFlaggedFraud == 1) +
+                "]";
+    }
 }

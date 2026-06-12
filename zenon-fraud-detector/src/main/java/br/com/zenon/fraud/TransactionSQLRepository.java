@@ -16,6 +16,8 @@ public class TransactionSQLRepository implements TransactionRepository, AutoClos
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
+    private static final String DELETE_ALL_SQL = "DELETE FROM TRANSACTIONS";
+
     private static final String FIND_BY_ORIGIN_SQL = """
             SELECT STEP, TYPE, AMOUNT, NAME_ORIG, OLD_BALANCE_ORIG, NEW_BALANCE_ORIG,
                    NAME_DEST, OLD_BALANCE_DEST, NEW_BALANCE_DEST, IS_FRAUD, IS_FLAGGED_FRAUD
@@ -47,7 +49,7 @@ public class TransactionSQLRepository implements TransactionRepository, AutoClos
     }
 
     @Override
-    public void save(Transaction transaction) {
+    public synchronized void save(Transaction transaction) {
         try (PreparedStatement statement = connection.prepareStatement(INSERT_SQL)) {
             fillStatement(statement, transaction);
             statement.executeUpdate();
@@ -56,7 +58,7 @@ public class TransactionSQLRepository implements TransactionRepository, AutoClos
         }
     }
 
-    public void saveAll(List<Transaction> transactions) {
+    public synchronized void saveAll(List<Transaction> transactions) {
         try (PreparedStatement statement = connection.prepareStatement(INSERT_SQL)) {
             connection.setAutoCommit(false);
 
@@ -76,6 +78,14 @@ public class TransactionSQLRepository implements TransactionRepository, AutoClos
             } catch (SQLException e) {
                 throw new RuntimeException("Erro ao restaurar auto commit", e);
             }
+        }
+    }
+
+    public synchronized void deleteAll() {
+        try (PreparedStatement statement = connection.prepareStatement(DELETE_ALL_SQL)) {
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Erro ao limpar tabela TRANSACTIONS", e);
         }
     }
 
